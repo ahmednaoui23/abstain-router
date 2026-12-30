@@ -1,0 +1,64 @@
+{
+ "best": {
+  "signal": "max_score",
+  "threshold": 10.37457275390625,
+  "accuracy": 0.9363247863247863,
+  "epoch": 5
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "loss": 0.15437129803800156,
+   "signal": "max_score",
+   "threshold": 9.119821548461914,
+   "accuracy": 0.9132478632478632,
+   "seconds": 16.05734086036682
+  },
+  {
+   "epoch": 2,
+   "loss": 0.048734007434852955,
+   "signal": "max_score",
+   "threshold": 9.948102951049805,
+   "accuracy": 0.926923076923077,
+   "seconds": 16.196404695510864
+  },
+  {
+   "epoch": 3,
+   "loss": 0.02582817231284155,
+   "signal": "max_score",
+   "threshold": 9.6446533203125,
+   "accuracy": 0.9294871794871795,
+   "seconds": 16.163705825805664
+  },
+  {
+   "epoch": 4,
+   "loss": 0.018128722761529,
+   "signal": "max_score",
+   "threshold": 9.930166244506836,
+   "accuracy": 0.9307692307692308,
+   "seconds": 16.196244955062866
+  },
+  {
+   "epoch": 5,
+   "loss": 0.011000558632492488,
+   "signal": "max_score",
+   "threshold": 10.37457275390625,
+   "accuracy": 0.9363247863247863,
+   "seconds": 16.68235945701599
+  },
+  {
+   "epoch": 6,
+   "loss": 0.009822457683081405,
+   "signal": "max_score",
+   "threshold": 10.502313613891602,
+   "accuracy": 0.9354700854700855,
+   "seconds": 18.872774362564087
+  }
+ ],
+ "epochs": 6,
+ "batch_size": 64,
+ "lr": 3e-05,
+ "head_lr": 0.001,
+ "p_missing": 0.35,
+ "p_oos": 0.05
+}

@@ -1,0 +1,6 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "order_changes": 0.35,
+ "order_episodes": 500,
+ "latency_ms": 39.92540000012923
+}

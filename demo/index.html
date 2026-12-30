@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>abstain-router demo</title>
+<style>
+  :root { --ink: #1b2a33; --soft: #5a6b75; --line: #d5dde1; --bg: #f6f8f9; --tool: #1f6f8b; --none: #b4531a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  p { margin: 0; color: var(--soft); }
+  form { display: flex; gap: 10px; margin: 24px 0 10px; }
+  input { font: inherit; color: inherit; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  button { font: inherit; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--tool); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--tool); outline-offset: 1px; }
+  form button { background: var(--tool); border-color: var(--tool); color: #fff; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; }
+  .examples button { font-size: 14px; padding: 6px 10px; }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
+  .verdict { font-size: 22px; font-weight: 650; margin-bottom: 14px; color: var(--tool); overflow-wrap: anywhere; }
+  .verdict.none { color: var(--none); }
+  .bar { display: grid; grid-template-columns: minmax(90px, 150px) 1fr 52px; gap: 10px; align-items: center; font-size: 14px; margin: 7px 0; }
+  .bar span:first-child { overflow-wrap: anywhere; }
+  .bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .track { height: 12px; background: #edf1f3; border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; background: var(--tool); }
+  .fill.none { background: var(--none); }
+  .tool { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .tool div { min-width: 0; overflow-wrap: anywhere; }
+  .tool button { padding: 3px 9px; font-size: 13px; }
+  .add { display: grid; gap: 8px; margin: 14px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 760px) { .columns { grid-template-columns: 1fr; } form { flex-direction: column; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>abstain-router</h1>
+  <p>Picks one tool from the list, or says that none of them fits. The tools below were never used in training.</p>
+  <form id="ask"><input id="query" aria-label="Request" maxlength="500" value="how long until i get paid"><button>Route</button></form>
+  <div class="examples" id="examples"></div>
+  <div class="columns">
+    <section class="panel" aria-live="polite">
+      <h2>Decision</h2>
+      <div class="verdict" id="verdict">Loading</div>
+      <div id="bars"></div>
+    </section>
+    <section class="panel">
+      <h2 id="count">Tools</h2>
+      <p>Remove the right tool and route again: the answer should become "none".</p>
+      <div class="add">
+        <input id="name" aria-label="Tool name" placeholder="Tool name" maxlength="60">
+        <input id="description" aria-label="Tool description" placeholder="What the tool does" maxlength="300">
+        <div class="row"><button id="add">Add tool</button><button id="draw">Draw 8 other tools</button></div>
+      </div>
+      <div id="tools"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const START = ["payday", "transfer", "recipe", "timezone", "lost_luggage", "restaurant_suggestion", "credit_score", "todo_list"];
+const EXAMPLES = ["how long until i get paid", "my suitcase never showed up", "what do i need to do today",
+  "send 200 dollars to my savings", "who won the football match last night", "turn off the kitchen lights"];
+let catalogue = [], tools = [], ticket = 0;
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function drawTools() {
+  $("count").textContent = "Tools (" + tools.length + ")";
+  $("tools").replaceChildren(...tools.map((tool, i) => {
+    const row = el("div", "", "tool"), text = el("div"), remove = el("button", "Remove");
+    text.append(el("strong", tool.name), document.createElement("br"), tool.description);
+    remove.setAttribute("aria-label", "Remove " + tool.name);
+    remove.onclick = () => { tools.splice(i, 1); drawTools(); route(); };
+    row.append(text, remove);
+    return row;
+  }));
+}
+function show(message, none) {
+  $("verdict").textContent = message;
+  $("verdict").className = none ? "verdict none" : "verdict";
+}
+async function route() {
+  const mine = ++ticket, query = $("query").value.trim();
+  $("bars").replaceChildren();
+  if (!query || !tools.length) return show(query ? "Add at least one tool" : "Write a request", true);
+  try {
+    const answer = await fetch("/route", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, tools: tools.map(({ name, description }) => ({ name, description })) }) });
+    const data = await answer.json();
+    if (mine !== ticket) return;
+    if (!answer.ok) return show(typeof data.detail === "string" ? data.detail : "Invalid request", true);
+    show(data.tool ?? "none of these tools", data.tool === null);
+    const rows = Object.entries(data.probabilities).sort((a, b) => b[1] - a[1]);
+    $("bars").replaceChildren(...rows.map(([name, p]) => {
+      const row = el("div", "", "bar"), track = el("div", "", "track");
+      const fill = el("div", "", name === "none" ? "fill none" : "fill");
+      fill.style.width = (100 * p).toFixed(1) + "%";
+      track.append(fill);
+      row.append(el("span", name), track, el("span", (100 * p).toFixed(1) + "%"));
+      return row;
+    }));
+  } catch { if (mine === ticket) show("The server does not answer", true); }
+}
+$("ask").onsubmit = event => { event.preventDefault(); route(); };
+$("add").onclick = () => {
+  const name = $("name").value.trim(), description = $("description").value.trim();
+  if (!name || !description) return show("Write a name and a description", true);
+  if (tools.some(t => t.name === name)) return show("This tool name already exists", true);
+  tools.unshift({ name, description });
+  $("name").value = $("description").value = "";
+  drawTools(); route();
+};
+$("draw").onclick = () => {
+  const pool = catalogue.filter(t => t.unseen).map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]);
+  tools = pool.slice(0, 8).map(pair => pair[1]);
+  drawTools(); route();
+};
+$("examples").replaceChildren(...EXAMPLES.map(text => {
+  const button = el("button", text);
+  button.onclick = () => { $("query").value = text; route(); };
+  return button;
+}));
+fetch("/tools").then(r => r.json()).then(list => {
+  catalogue = list;
+  tools = START.map(name => list.find(t => t.name === name)).filter(Boolean);
+  drawTools(); route();
+}).catch(() => show("The server does not answer", true));
+</script>
+</body>
+</html>
