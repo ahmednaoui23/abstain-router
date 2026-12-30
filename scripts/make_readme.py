@@ -56,7 +56,7 @@ def main():
         f"the episodes that contain it, but says \"none\" in only {100 * raw['none_recall']:.1f} % "
         f"of the episodes where it is missing.",
         f"The order of the tools matters for Qwen: its answer changed in "
-        f" {100 * llm['order_changes']:.1f} % of {llm['order_episodes']} "
+        f"{100 * llm['order_changes']:.1f} % of {llm['order_episodes']} "
         f"episodes when the same tools were listed in another order. The answer of "
         f"abstain-router changed in {100 * data['order_changes']:.1f} % of 1,000 episodes.",
         f"The way of modelling \"none\" matters much less than expected: the four fine-tuned "

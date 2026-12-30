@@ -25,7 +25,7 @@ What these numbers say:
 
 - Fine-tuning on other tools helps on new ones: 81.1 % for the untrained encoder, 87.5 % for abstain-router.
 - Qwen, about 65 times larger and not trained on this task, reaches 76.2 % with a tuned threshold and 54.7 % without. Without the threshold it finds the right tool in 90.8 % of the episodes that contain it, but says "none" in only 18.5 % of the episodes where it is missing.
-- The order of the tools matters for Qwen: its answer changed in  35.0 % of 500 episodes when the same tools were listed in another order. The answer of abstain-router changed in 0.0 % of 1,000 episodes.
+- The order of the tools matters for Qwen: its answer changed in 35.0 % of 500 episodes when the same tools were listed in another order. The answer of abstain-router changed in 0.0 % of 1,000 episodes.
 - The way of modelling "none" matters much less than expected: the four fine-tuned variants are between 87.4 % and 88.8 %. The simpler score-only head is even slightly ahead on this test. abstain-router stays the main model because it was the planned one and has the best average on validation. Choosing the winner on the test would be unfair.
 
 ## How it works
